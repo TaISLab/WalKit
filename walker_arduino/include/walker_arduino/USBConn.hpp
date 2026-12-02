@@ -69,6 +69,8 @@ class HandlePublisher : public rclcpp::Node
     char endMarker_ ;
 
     HandlePublisher();
+    void print_info();
+
     ~HandlePublisher();
     void start();
 

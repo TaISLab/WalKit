@@ -31,6 +31,8 @@ def generate_launch_description():
     port_basename = LaunchConfiguration('port_basename')
     data_type = LaunchConfiguration('data_type')
     port_name = LaunchConfiguration('port_name')
+    rate_hz = LaunchConfiguration('rate_hz')
+    
 
     # Map these variables to Arguments: can be set from the command line or a default will be used    
     log_level_arg = DeclareLaunchArgument( 'log_level', default_value=TextSubstitution(text='INFO') )    
@@ -40,6 +42,8 @@ def generate_launch_description():
     port_basename_arg = DeclareLaunchArgument('port_basename', default_value=TextSubstitution(text= '/dev/ttyUSB' ))
     data_type_arg = DeclareLaunchArgument('data_type', default_value=TextSubstitution(text= 'float' ))
     port_name_arg = DeclareLaunchArgument('port_name', default_value=TextSubstitution(text= '/dev/left_handle' ))
+    rate_hz_arg = DeclareLaunchArgument('rate_hz', default_value='50.0')
+
 
     # Declare defined launch options 
     ld.add_action(log_level_arg)
@@ -49,7 +53,8 @@ def generate_launch_description():
     ld.add_action(port_basename_arg)
     ld.add_action(data_type_arg)
     ld.add_action(port_name_arg)
- 
+    ld.add_action(rate_hz_arg)
+
     # Map arguments to parameters
     robot_state_publisher_node = Node(
         package='walker_arduino',
@@ -63,7 +68,8 @@ def generate_launch_description():
                     {'handle_frame_id': handle_frame_id},
                     {'port_basename': port_basename},
                     {'data_type': data_type},
-                    {'port_name': port_name}                    
+                    {'port_name': port_name},                    
+                    {'rate_hz': rate_hz}
                     ]
     )
     ld.add_action(robot_state_publisher_node)

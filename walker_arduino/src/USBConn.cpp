@@ -30,6 +30,7 @@ HandlePublisher::HandlePublisher() : Node("handle_publisher"){
         this->declare_parameter<double>( "rate_hz",  50) ; 
         this->get_parameter("rate_hz", rate_hz_ );
         
+        print_info();
 
         if (data_type_.compare("int")==0) {
             encoder_publisher_ = this->create_publisher<walker_msgs::msg::EncoderStamped>(topic_name_, 10);
@@ -71,6 +72,25 @@ HandlePublisher::HandlePublisher() : Node("handle_publisher"){
 
         int period_ms = 1000.0 / rate_hz_;
         update_timer_ = this->create_wall_timer(std::chrono::milliseconds(period_ms), std::bind(&HandlePublisher::do_publish, this));
+
+}
+
+void HandlePublisher::print_info(){
+        RCLCPP_INFO( this->get_logger(), "USBConn config:");
+        RCLCPP_INFO( this->get_logger(), "\t serial preamble: %s", preamble_.c_str());
+
+        
+        RCLCPP_INFO( this->get_logger(), "\t topic name: %s", topic_name_.c_str());
+
+        RCLCPP_INFO( this->get_logger(), "\t data type: %s", data_type_.c_str());
+
+        RCLCPP_INFO( this->get_logger(), "\t frame id: %s", frame_id_.c_str());
+
+        RCLCPP_INFO( this->get_logger(), "\t port base name: %s", basename_.c_str());
+
+        RCLCPP_INFO( this->get_logger(), "\t port name: %s", port_name_.c_str());
+
+        RCLCPP_INFO( this->get_logger(), "\t publish rate: %3.3f", rate_hz_);
 
 }
 
