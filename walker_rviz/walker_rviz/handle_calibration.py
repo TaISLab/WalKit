@@ -5,6 +5,7 @@ chain itself (`partial_loads`) interpolates that table with a spline; this is th
 Pure python (PyYAML).
 """
 import bisect
+import sys
 
 import yaml
 
@@ -26,6 +27,11 @@ class HandleCalibration:
 
     def kg(self, side, raw_value):
         raw = self._raw[side]
+        if raw_value < raw[0] or raw_value > raw[-1]:
+            self._warned = getattr(self, '_warned', 0) + 1
+            if self._warned <= 20 or self._warned % 100 == 0:
+                print('[handle %s] lectura %.3f fuera de la tabla [%.3f, %.3f]: extrapolación lineal (aviso %d)' % (
+                    side, raw_value, raw[0], raw[-1], self._warned), file=sys.stderr)
         i = min(max(bisect.bisect_right(raw, raw_value) - 1, 0), len(raw) - 2)
         t = (raw_value - raw[i]) / (raw[i + 1] - raw[i])
         return self._weights[i] + t * (self._weights[i + 1] - self._weights[i])

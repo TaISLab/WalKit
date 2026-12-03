@@ -28,10 +28,11 @@ Without ROS, to analyse a CSV already taken (one row per reading; the pose colum
 """
 import argparse
 import csv
+import re
 import statistics
 import sys
 import time
-from collections import namedtuple
+from collections import deque, namedtuple
 
 POSES = ('rest', 'push')
 POSE_TEXT = {
@@ -105,22 +106,26 @@ def read_csv(path):
     return out
 
 
-def run_session(steps, sample, seconds, ask=input, out=print, log=None):
+def run_session(steps, sample, seconds, ask=input, out=print, log=None, prepare=None):
     """Walks the steps, one at a time. sample(seconds, tick) returns the readings of that window (tick(remaining) is called each
     second). ask/out/log are injected so the session can be tested without a robot. Returns {(mass, pose): [readings]} for the
     accepted steps."""
     results = {}
     i = 0
+    repeat = False                      # True al repetir una medida: no se vuelve a preparar (tarar) con el peso puesto
     while i < len(steps):
         step = steps[i]
         name, description = POSE_TEXT[step.pose]
         out('\n[%d/%d] %g kg  ·  %s' % (i + 1, len(steps), step.mass, name))
         out('    %s' % description)
+        if prepare and not repeat:
+            prepare(step, ask, out)
         answer = ask('    Coloque el peso y pulse Enter para medir (s = saltar, q = terminar): ').strip().lower()
         if answer == 'q':
             break
         if answer == 's':
             i += 1
+            repeat = False
             continue
 
         out('    Midiendo %g s. No toque la maneta ni cambie la carga.' % seconds)
@@ -133,11 +138,13 @@ def run_session(steps, sample, seconds, ask=input, out=print, log=None):
         out('    Lectura: %.2f   (%d muestras, dispersion %.2f)' % (value, len(readings), spread))
         answer = ask('    Enter = aceptar y seguir, r = repetir esta medida: ').strip().lower()
         if answer == 'r':
+            repeat = True
             continue
         results[(step.mass, step.pose)] = readings
         if log:
             log(step, readings)
         i += 1
+        repeat = False
     return results
 
 
@@ -200,6 +207,83 @@ def ros_sampler(topic):
     return sample
 
 
+def serial_sampler(port, baud=115200, prefix=None):
+    """sample(seconds, tick) leyendo la maneta directamente por serie, sin ROS. Un hilo lee el puerto sin parar y muestra la
+    lectura en vivo junto a la pregunta. tare() envía 'T' y espera '#tared'. El nodo de ROS debe estar parado."""
+    import threading
+    import serial  # pyserial
+
+    ser = serial.Serial(port, baud, timeout=0.1)
+    time.sleep(3.0)                      # el Nano se reinicia al abrir el puerto
+    ser.reset_input_buffer()
+
+    lock = threading.Lock()
+    buf = deque(maxlen=50000)            # (instante, valor) de todas las lecturas recibidas
+    latest = {'v': None, 'prompt': ''}
+    tared = threading.Event()
+    stop = threading.Event()
+
+    def reader():
+        while not stop.is_set():
+            raw = ser.readline().decode('ascii', errors='replace').strip()
+            if raw.startswith('#tared'):
+                tared.set()
+                continue
+            m = re.match(r'^([A-Za-z]{2}):(-?\d+(?:\.\d+)?)$', raw)
+            if m and (not prefix or m.group(1).upper() == prefix.upper()):
+                v = float(m.group(2))
+                with lock:
+                    buf.append((time.monotonic(), v))
+                    latest['v'] = v
+
+    def display():
+        while not stop.is_set():
+            with lock:
+                v, p = latest['v'], latest['prompt']
+            txt = '     -' if v is None else '%+9.3f' % v
+            sys.stdout.write('\r\033[K  [en vivo: %s] %s' % (txt, p))
+            sys.stdout.flush()
+            stop.wait(0.2)
+
+    threading.Thread(target=reader, daemon=True).start()
+    threading.Thread(target=display, daemon=True).start()
+
+    def sample(seconds, tick):
+        t0 = time.monotonic()
+        shown = None
+        while True:
+            elapsed = time.monotonic() - t0
+            if elapsed >= seconds:
+                break
+            remaining = int(seconds - elapsed) + 1
+            if remaining != shown:
+                tick(remaining)
+                shown = remaining
+            time.sleep(0.05)
+        with lock:
+            return [v for t, v in buf if t >= t0]
+
+    def tare():
+        tared.clear()
+        ser.write(b'T')
+        ser.flush()
+        return tared.wait(5.0)
+
+    def set_prompt(p):
+        with lock:
+            latest['prompt'] = p
+
+    def close():
+        stop.set()
+        time.sleep(0.3)
+        ser.close()
+
+    sample.tare = tare
+    sample.close = close
+    sample.set_prompt = set_prompt
+    return sample
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--side', choices=('left', 'right'), required=True)
@@ -210,6 +294,9 @@ def main(argv=None):
     ap.add_argument('--seconds', type=float, default=6.0, help='how long to average each measurement')
     ap.add_argument('--out', help='CSV where the accepted readings are appended (default calibration_<side>_<time>.csv)')
     ap.add_argument('--csv', help='analyse an existing CSV instead of measuring')
+    ap.add_argument('--serial', metavar='PORT', help='leer la maneta por serie en vez de por ROS (el nodo de ROS debe estar parado)')
+    ap.add_argument('--tare-each', action='store_true',
+                    help='con --serial: tara con la maneta vacía antes de cada peso (el cero se fija en cada paso)')
     a = ap.parse_args(argv)
 
     if a.csv:
@@ -217,7 +304,12 @@ def main(argv=None):
 
     steps = build_steps(a.masses, a.pose)
     out_path = a.out or 'calibration_%s_%s.csv' % (a.side, time.strftime('%Y%m%d_%H%M%S'))
-    sample = ros_sampler(a.topic or '/%s_handle' % a.side)
+    if a.tare_each and not a.serial:
+        ap.error('--tare-each requiere --serial')
+    if a.serial:
+        sample = serial_sampler(a.serial, prefix='LL' if a.side == 'left' else 'RL')
+    else:
+        sample = ros_sampler(a.topic or '/%s_handle' % a.side)
     try:
         with open(out_path, 'w', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
@@ -228,7 +320,34 @@ def main(argv=None):
                     writer.writerow(['%g' % step.mass, '%.4f' % r, step.pose])
                 f.flush()
 
-            data = run_session(steps, sample, a.seconds, log=log)
+            def prepare(step, ask, out):
+                # Repite la tara cuantas veces haga falta: tras cada una se mide el cero y se pregunta si se acepta
+                while True:
+                    ask('    Maneta VACÍA y sin tocar. Enter = tarar el cero: ')
+                    ok = sample.tare()
+                    out('    Tara %s.' % ('confirmada' if ok else 'NO confirmada: revise el firmware o el puerto'))
+                    zero = sample(3.0, lambda remaining: None)
+                    try:
+                        value, spread = summarize(zero)
+                        out('    Cero tras la tara: %.3f   (%d muestras, dispersión %.3f)' % (value, len(zero), spread))
+                    except ValueError as e:
+                        out('    No hay lecturas suficientes para el cero (%d): %s' % (len(zero), e))
+                    answer = ask('    Enter = aceptar este cero, t = tarar otra vez: ').strip().lower()
+                    if answer != 't':
+                        break
+
+            def ask_live(prompt):
+                # La pregunta se muestra junto a la lectura en vivo (solo con --serial)
+                if hasattr(sample, 'set_prompt'):
+                    sample.set_prompt(prompt)
+                try:
+                    return input(prompt)
+                finally:
+                    if hasattr(sample, 'set_prompt'):
+                        sample.set_prompt('')
+
+            data = run_session(steps, sample, a.seconds, ask=ask_live, log=log,
+                               prepare=prepare if a.tare_each else None)
     finally:
         sample.close()
     print('\nAccepted readings saved to %s' % out_path)
