@@ -1,0 +1,104 @@
+Pesos en Kg:
+
+Disco A    1.025
+Disco B    1.0297
+Disco C    1.016
+Disco D    1.0245
+Disco E    2.0185
+Disco F    2.038
+Garrafa A 19.6
+Garrafa B 19.4
+Cierre 1   0.026
+Cierre 2   0.0265
+Barra      1.905
+
+Objetivo Combinación                                                   Peso total (kg)
+ 1       Disco C                                                       1,016
+ 2       Disco E                                                       2,0185
+ 3       Disco C + Disco E                                             3,0345
+ 4       Disco E + Disco F                                             4,0565
+ 5       Barra + 2 cierres + Disco A + Disco E                         5,001
+ 6       Barra + 2 cierres + Disco E + Disco F                         6,014
+ 7       Barra + 2 cierres + Disco C + E + F                           7,030
+ 8       Barra + 2 cierres + Disco     C + D + E + F                   8,054
+ 9       Barra + 2 cierres + Disco A + C + D + E + F                   9,079
+10       Barra + 2 cierres + todos los discos (A–F)                    10,109
+20       Garrafa B + Disco C                                           20,416
+25       Garrafa A + Discos A, B, D, F                                 24,717
+30       Garrafa A + Barra + 2 cierres + todos los discos              29,709
+40       Garrafa A + Garrafa B + Disco C                               40,016
+45       Garrafa A + Garrafa B + Discos E, F + Barra + 2 cierres       45,014
+50       Garrafa A + Garrafa B + todos los discos + Barra + 2 cierres  49,109
+
+
+HECHOS
+# 0 Kg 
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 0.0     --out cal_left_0kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 0.0   --out cal_right_0kg.csv
+
+# 1 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 1.016   --out cal_left_1kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 1.016   --out cal_right_1kg.csv
+
+# 2 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 2.0185  --out cal_left_2kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 2.0185  --out cal_right_2kg.csv
+
+# 3 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 3.0345  --out cal_left_3kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 3.0345  --out cal_right_3kg.csv
+
+# 4 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 4.0565  --out cal_left_4kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 4.0565  --out cal_right_4kg.csv
+
+# 5 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 5.001   --out cal_left_5kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 5.001   --out cal_right_5kg.csv
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 5.001   --out cal_left_5kg_repeat.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 5.001   --out cal_right_5kg_repeat.csv
+
+# 6 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 6.014   --out cal_left_6kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 6.014   --out cal_right_6kg.csv
+
+# 7 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 7.030   --out cal_left_7kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 7.030   --out cal_right_7kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 7.030   --out cal_right_7kg_repeat.csv
+
+# 8 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 8.054   --out cal_left_8kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 8.054   --out cal_right_8kg.csv
+
+# 9 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 9.079   --out cal_left_9kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 9.079   --out cal_right_9kg.csv
+
+# 10 Kg
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 10.109  --out cal_left_10kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 10.109  --out cal_right_10kg.csv
+
+# 20,4 Kg: Garrafa B + Disco C                                           
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 20.416  --out cal_left_20kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 20.416  --out cal_right_20kg.csv
+
+# 24,7 Kg: Garrafa A + Discos A, B, D, F                                 
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 24.717  --out cal_left_24kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 24.717  --out cal_right_24kg.csv
+
+# 29,7 Kg: Garrafa A + Barra + 2 cierres + todos los discos              
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 29.709  --out cal_left_29kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 29.709  --out cal_right_29kg.csv
+
+# 40,0 Kg: Garrafa A + Garrafa B + Disco C                               
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 40.016  --out cal_left_40kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 40.016  --out cal_right_40kg.csv
+
+# 45,0 Kg: Garrafa A + Garrafa B + Discos E, F + Barra + 2 cierres       
+python3 calibrate_handle.py --side left  --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 45.014  --out cal_left_45kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 45.014  --out cal_right_45kg.csv
+
+# 49,1 Kg: Garrafa A + Garrafa B + todos los discos + Barra + 2 cierres  
+python3 calibrate_handle.py --side left --serial /dev/ttyUSB1 --pose rest --tare-each --seconds 20 --masses 49.109  --out cal_left_49kg.csv
+python3 calibrate_handle.py --side right --serial /dev/ttyUSB2 --pose rest --tare-each --seconds 20 --masses 49.109  --out cal_right_49kg.csv
