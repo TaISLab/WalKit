@@ -1,3 +1,5 @@
+# arduino_notes_old.md (antiguo walker_arduino/scripts/Readme.md)
+
 
 # Check info from device connected as 'ttyUSB4'
 ```bash
