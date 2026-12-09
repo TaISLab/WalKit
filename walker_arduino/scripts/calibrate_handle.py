@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Bench calibration of a handle: raw reading at known masses -> the table walker_loads/config/handle_calib.yaml needs.
 
-The table maps the handle's reading (what /left_handle or /right_handle publish) to kilograms; `partial_loads` interpolates it with a
-spline and CLAMPS readings beyond its last point to that point's weight, so a table that ends at 20 kg reports 20 kg for any load above
-(in the definitive bags the left handle was above the table's end in up to 22 % of the samples of some MF and LA tests). Extend the table
-to the loads the users really put on the handles (50 kg).
+The table maps the handle's reading (what /left_handle or /right_handle publish) to kilograms; every package interpolates it
+piecewise-linearly (walker_loads/handle_calibration), prolonging the end segment beyond the table, so the table should cover the
+loads the users really put on the handles (50 kg).
+
+Each session is saved as a CSV; generate_handle_calib.py turns all the CSVs of data_cal/ (both handles, repetitions averaged) into
+handle_calib.yaml.
 
 Interactive (ROS sourced, handle node running):
 
@@ -55,7 +57,7 @@ def summarize(readings, skip_fraction=0.2):
 
 def build_table(readings_by_mass):
     """{mass_kg: [readings]} -> (masses, values, spreads), sorted by mass. Raises ValueError if the table is not increasing: a handle
-    whose reading does not grow with the load cannot be calibrated, and the spline would be garbage."""
+    whose reading does not grow with the load cannot be calibrated, and the interpolation would be garbage."""
     masses = sorted(readings_by_mass)
     values, spreads = [], []
     for m in masses:

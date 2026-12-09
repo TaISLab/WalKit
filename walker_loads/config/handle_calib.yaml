@@ -1,7 +1,32 @@
+# Calibración de las manetas: lectura cruda (/left_handle, /right_handle) -> kg.
+# GENERADO por walker_arduino/scripts/generate_handle_calib.py el 2026-12-09 12:42
+# a partir de los CSV de walker_arduino/scripts/data_cal. No editar a mano: regenerar.
+# Interpolación lineal por tramos; un peso negativo se fuerza a 0 con un aviso de re-tarar la maneta.
+#
+# masa_kg | left: lectura (sesiones, rango entre sesiones) | right: lectura (sesiones, rango entre sesiones)
+#       0 |      0.03 (1,   0.00) |      0.03 (1,   0.00)
+#   1.016 |     38.53 (1,   0.00) |     40.53 (1,   0.00)
+#   2.018 |     74.11 (1,   0.00) |     78.16 (1,   0.00)
+#   3.034 |    111.82 (1,   0.00) |    117.31 (1,   0.00)
+#   4.056 |    148.81 (1,   0.00) |    157.39 (1,   0.00)
+#   5.001 |    181.64 (2,   0.02) |    191.04 (2,   0.35)
+#   6.014 |    218.15 (1,   0.00) |    233.79 (1,   0.00)
+#    7.03 |    252.32 (1,   0.00) |    268.02 (1,   0.00)
+#   8.054 |    289.61 (1,   0.00) |    307.75 (1,   0.00)
+#   9.079 |    327.27 (1,   0.00) |    347.97 (1,   0.00)
+#   10.11 |    365.81 (2,   1.29) |    389.51 (2,   3.84)
+#   20.42 |    745.56 (1,   0.00) |    798.86 (1,   0.00)
+#   24.72 |    903.78 (1,   0.00) |    943.75 (4,  14.32)
+#   29.71 |   1133.16 (3,  42.34) |   1176.11 (3,  36.54)
+#   40.02 |   1484.87 (6,  78.62) |   1597.63 (3,  23.81)
+#   45.01 |   1714.86 (3,  27.24) |   1783.00 (3,  33.90)
+#   49.11 |   1879.90 (3,   3.67) |   1928.37 (3,  82.12)
+# left: 38.02 lectura/kg, -10.74 a 0 kg, máxima desviación de la recta 0.68 kg
+# right: 39.58 lectura/kg, -6.23 a 0 kg, máxima desviación de la recta 0.72 kg
 ---
 
 partial_loads:
   ros__parameters:
-    weight_points:       [0.0,    1.0,   2.0,   4.0,   6.0,   8.0,   10.0,  12.0,  14.0,  16.0,  18.0,  20.0] # measurement points in kg
-    left_handle_points:  [2.7,   46.7,  81.8, 138.5, 193.1, 255.01, 334.6, 430.9, 474.1, 551.0, 612.1, 669.7] # handle measurement
-    right_handle_points: [0.025, 42.13, 68.2, 139.2, 223.8, 290.5,  346.5, 447.2, 481.7, 559.5, 640.1, 662.8] # handle measurement
+    weight_points:       [0.0000, 1.0160, 2.0185, 3.0345, 4.0565, 5.0010, 6.0140, 7.0300, 8.0540, 9.0790, 10.1090, 20.4160, 24.7170, 29.7090, 40.0160, 45.0140, 49.1090] # measurement points in kg
+    left_handle_points:  [0.03, 38.53, 74.11, 111.82, 148.81, 181.64, 218.15, 252.32, 289.61, 327.27, 365.81, 745.56, 903.78, 1133.16, 1484.87, 1714.86, 1879.90] # handle measurement
+    right_handle_points: [0.03, 40.53, 78.16, 117.31, 157.39, 191.04, 233.79, 268.02, 307.75, 347.97, 389.51, 798.86, 943.75, 1176.11, 1597.63, 1783.00, 1928.37] # handle measurement

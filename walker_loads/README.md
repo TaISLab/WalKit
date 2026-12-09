@@ -3,7 +3,8 @@
 Splits the walker user's body weight between the two legs and the two handles
 of the rollator, combining:
 
-- handle force readings (calibrated to kg via a spline, see `config/handle_calib.yaml`),
+- handle force readings (calibrated to kg by piecewise-linear interpolation of `config/handle_calib.yaml`,
+  see [Handle calibration](#handle-calibration)),
 - foot position/speed from `walker_step_detector`,
 - the user's declared weight (`/user_desc`),
 
@@ -107,13 +108,28 @@ Because of the latency above, the `steps` layer draws each foot **at the detecte
 **last load** `/left_loads` or `/right_loads` gave for that side, instead of where the loads message puts it (0.73 s old): the feet stay on
 the laser points. `steps_at_detected:=false` gives the old behaviour. Details and the numbers in the README of `walker_rviz`.
 
+## Handle calibration
+
+`config/handle_calib.yaml` maps each handle's raw reading to kg. It is **generated**, not edited by hand:
+
+```bash
+python3 ../walker_arduino/scripts/generate_handle_calib.py          # from walker_arduino/scripts/data_cal/*.csv
+```
+
+Every package that reads it does the same thing (C++: `include/walker_loads/handle_calibration.h`, Python:
+`walker_loads/handle_calibration.py`, used by `walker_rviz`, `walker_mocap_eval` and `mocap_analysis`):
+
+- piecewise-linear interpolation between the table's points;
+- beyond the table's ends the line of the end segment goes on, with a (throttled) warning;
+- a negative weight is forced to 0; below `-negative_weight_warn_kg` (default 0.1 kg, a parameter of `partial_loads`) it also warns
+  that the handle needs a **re-tare** (the unloaded handle reads below the table's 0).
+
 ## How the leg-load split works
 
 1. `leg_load = weight - left_hand_force - right_hand_force`, clamped to
    `[0, weight]` (a noisy or out-of-calibration-range handle reading must
-   never produce a negative or over-100% load; `SplineFunction::interp()`
-   itself also clamps to the calibrated force range instead of
-   extrapolating past it).
+   never produce a negative or over-100% load; `HandleCalibration::eval()`
+   itself already forces a negative handle weight to 0).
 2. The user is assumed to be either fully on one leg (single support) or
    sharing the load between both (double support). Instead of a hard
    threshold on the left/right foot speed difference — which jumps straight

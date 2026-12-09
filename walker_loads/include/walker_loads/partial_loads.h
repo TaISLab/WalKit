@@ -22,7 +22,7 @@
 #include "geometry_msgs/msg/point.hpp"
 
 // Local includes
-#include "walker_loads/spline.h"
+#include "walker_loads/handle_calibration.h"
 
 #include "walker_loads/diff_tracker.h"
 #include "walker_stamp_utils/stamp_sequencer.h"
@@ -31,7 +31,8 @@ using std::placeholders::_1;
 using namespace std::chrono_literals;
 
 // Splits the user's body weight between the two legs and the two handles,
-// combining handle force readings (calibrated to kg via SplineFunction)
+// combining handle force readings (calibrated to kg by piecewise-linear
+// interpolation of config/handle_calib.yaml, see HandleCalibration)
 // with step position/speed (from walker_step_detector) and the user's
 // declared weight (/user_desc). A Kalman-filtered left/right speed
 // difference (DiffTracker) decides how much of the leg-supported weight
@@ -121,9 +122,11 @@ class PartialLoads : public rclcpp::Node{
       double zero_crossing_refractory_s_;
       bool debug_output_ = false;
  
-      // Handle force interpolators
-      SplineFunction fl_;
-      SplineFunction fr_;
+      // Handle force interpolators (piecewise linear, negative -> 0)
+      HandleCalibration fl_;
+      HandleCalibration fr_;
+      // a negative handle weight below -negative_weight_warn_kg_ asks for a re-tare
+      double negative_weight_warn_kg_ = 0.1;
 
       // Internal state
       // as provided by sensor

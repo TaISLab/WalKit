@@ -23,9 +23,16 @@
      truth, no una recreacion validada del test clinico.
 """
 import math
+import os
+import sys
 
 import numpy as np
-from scipy.interpolate import interp1d
+
+try:
+    from walker_loads.handle_calibration import HandleCalibration
+except ImportError:   # sin el workspace sourced: el paquete walker_loads de este mismo repositorio
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'walker_loads'))
+    from walker_loads.handle_calibration import HandleCalibration
 
 
 def angle_at_vertex(a, b, c):
@@ -109,19 +116,11 @@ def vertical_com_oscillation(com_series_xyz):
 
 
 def build_handle_calibration(handle_calib_yaml):
-    """Curva de calibracion cruda->kg de walker_loads/config/
-    handle_calib.yaml, exactamente la misma interpolacion lineal (con
-    extrapolacion) que partial_loads.cpp/py aplican en vivo. Devuelve
-    (interp_left, interp_right), cada uno callable(raw_adc) -> kg."""
-    import yaml
-
-    with open(handle_calib_yaml) as f:
-        d = yaml.safe_load(f)
-    params = d["partial_loads"]["ros__parameters"]
-    weight_points = params["weight_points"]
-    left = interp1d(params["left_handle_points"], weight_points, fill_value="extrapolate")
-    right = interp1d(params["right_handle_points"], weight_points, fill_value="extrapolate")
-    return left, right
+    """Curva de calibracion cruda->kg de walker_loads/config/handle_calib.yaml: la MISMA implementacion que partial_loads
+    (walker_loads.handle_calibration: lineal por tramos, prolonga los tramos extremos fuera de la tabla, un peso negativo se
+    fuerza a 0 y avisa de re-tarar). Devuelve (interp_left, interp_right), cada uno callable(raw_adc) -> kg."""
+    calib = HandleCalibration.from_yaml(handle_calib_yaml)
+    return calib.fn("left"), calib.fn("right")
 
 
 def handle_weight_fraction_series(left_handle_msgs, right_handle_msgs, interp_left, interp_right, user_weight_kg):
@@ -173,9 +172,8 @@ def handle_force_symmetry_series(left_handle_msgs, right_handle_msgs, interp_lef
     se valida aqui contra la asimetria cinematica de paso (SpT/SdT/SpL/SdL
     izquierda-derecha) ya calculada desde mocap.
 
-    La fuerza calibrada puede salir ligeramente negativa cerca de carga
-    nula (extrapolacion de la curva), lo que hace explotar/invertir el SI
-    por muestra: se recorta a >=0 y, si L+R < 0.5 kg (denominador casi
+    La calibracion ya fuerza a 0 los pesos negativos (y el recorte a >=0
+    de aqui se mantiene por si se le pasan otros callables); si L+R < 0.5 kg (denominador casi
     nulo), el SI de esa muestra es NaN. Devuelve [(t_ns, SI_pct, L_kg, R_kg)]
     con los kg ya recortados."""
     events = sorted(

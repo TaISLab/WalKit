@@ -9,6 +9,7 @@ from visualization_msgs.msg import Marker
 from walker_msgs.msg import ForceStamped, StabilityStamped, StepStamped, WalkStats
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..', 'walker_loads'))   # walker_loads.handle_calibration, unsourced
 from walker_rviz import colors, markers  # noqa: E402
 from walker_rviz.active_area import boxes_from_yaml  # noqa: E402
 
@@ -135,10 +136,12 @@ def test_boxes_are_read_from_the_filters_own_yaml(tmp_path):
 
 def test_handle_calibration_interpolates_the_table_and_goes_on_beyond_its_ends(tmp_path):
     from walker_rviz.handle_calibration import HandleCalibration
-    cal = HandleCalibration([0.0, 10.0, 20.0], [0.0, 100.0, 300.0], [10.0, 110.0, 310.0])
+    warnings = []
+    cal = HandleCalibration([0.0, 10.0, 20.0], [0.0, 100.0, 300.0], [10.0, 110.0, 310.0], warn=warnings.append)
     assert cal.kg('left', 0.0) == 0.0 and cal.kg('left', 100.0) == 10.0 and cal.kg('left', 300.0) == 20.0
     assert cal.kg('left', 200.0) == pytest.approx(15.0) and cal.kg('right', 60.0) == pytest.approx(5.0)
-    assert cal.kg('left', -10.0) == pytest.approx(-1.0)               # extrapolated, like the chain's spline: a little below 0
+    assert cal.kg('left', -10.0) == 0.0                               # -1 kg extrapolated: forced to 0, asking for a re-tare
+    assert any('re-tarar' in w for w in warnings)
     assert cal.kg('left', 400.0) == pytest.approx(25.0)
     with pytest.raises(ValueError):
         HandleCalibration([0.0, 1.0], [5.0, 5.0], [0.0, 1.0])

@@ -24,7 +24,7 @@ include_directories(include)
 #ament_export_include_directories(include)
 
 # Create Cpp executable
-add_executable(partial_loads src/partial_loads_node.cpp src/spline.cpp src/partial_loads.cpp src/diff_tracker.cpp)
+add_executable(partial_loads src/partial_loads_node.cpp src/handle_calibration.cpp src/partial_loads.cpp src/diff_tracker.cpp)
 ament_target_dependencies(partial_loads rclcpp ament_index_cpp Eigen3 walker_msgs walker_stamp_utils)
 
 ament_export_dependencies(eigen3_cmake_module)
@@ -58,6 +58,7 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_stamp_sequencer_py test/test_stamp_sequencer.py)
   ament_add_pytest_test(test_step_onsets_py test/test_step_onsets.py)
   ament_add_pytest_test(test_gait_quality_py test/test_gait_quality.py)
+  ament_add_pytest_test(test_handle_calibration_py test/test_handle_calibration.py)
 endif()
 
 ament_package()

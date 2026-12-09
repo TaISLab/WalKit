@@ -16,6 +16,9 @@ PartialLoads::PartialLoads() : Node("partial_loads"){
         this->declare_parameter<std::string>("right_steps_topic_name",  "/detected_step_right");
         this->declare_parameter<std::string>("user_desc_topic_name",    "/user_desc");
         this->declare_parameter<std::string>("handle_calibration_file", handle_calibration_file_);
+        // A handle weight below -this (kg) is forced to 0 with a warning asking to re-tare the handle; smaller negatives (the noise
+        // of an unloaded handle) are forced to 0 silently.
+        this->declare_parameter<double>("negative_weight_warn_kg",      0.1);
         this->declare_parameter<double>("speed_delta",                  0.05);
         this->declare_parameter<double>("speed_delta_ratio",            0.3);
         this->declare_parameter<double>("speed_delta_max",              1.0);
@@ -83,6 +86,7 @@ PartialLoads::PartialLoads() : Node("partial_loads"){
         this->get_parameter("right_steps_topic_name",  right_steps_topic_name_);
         this->get_parameter("user_desc_topic_name",    user_desc_topic_name_);
         this->get_parameter("handle_calibration_file", handle_calibration_file_);
+        this->get_parameter("negative_weight_warn_kg", negative_weight_warn_kg_);
         this->get_parameter("speed_delta",             speed_delta_);
         this->get_parameter("speed_delta_ratio",       speed_delta_ratio_);
         this->get_parameter("speed_delta_max",         speed_delta_max_);
@@ -217,13 +221,16 @@ PartialLoads::PartialLoads() : Node("partial_loads"){
             }
         }
 
-        Eigen::VectorXd left_handle_points = Eigen::Map<Eigen::VectorXd, Eigen::Unaligned>(left_handle_points_.data(), left_handle_points_.size());
-        Eigen::VectorXd right_handle_points = Eigen::Map<Eigen::VectorXd, Eigen::Unaligned>(right_handle_points_.data(), right_handle_points_.size());
-		Eigen::VectorXd weight_points = Eigen::Map<Eigen::VectorXd, Eigen::Unaligned>(weight_points_.data(), weight_points_.size());
-
-        // We will use these to cast from readings to force.
-		fl_ = SplineFunction(left_handle_points, weight_points);
-        fr_ = SplineFunction(right_handle_points, weight_points);
+        // We will use these to cast from readings to force (piecewise linear).
+        try {
+            fl_ = HandleCalibration(left_handle_points_, weight_points_);
+            fr_ = HandleCalibration(right_handle_points_, weight_points_);
+        } catch (const std::invalid_argument &e) {
+            throw std::runtime_error("Bad handle calibration in " + handle_calibration_file_ + ": " + e.what());
+        }
+        RCLCPP_INFO(this->get_logger(), "Handle calibration: %zu points, left [%.2f, %.2f], right [%.2f, %.2f] -> [%.2f, %.2f] kg",
+                    weight_points_.size(), fl_.min_reading(), fl_.max_reading(), fr_.min_reading(), fr_.max_reading(),
+                    weight_points_.front(), weight_points_.back());
         
     }
 
@@ -245,7 +252,18 @@ PartialLoads::PartialLoads() : Node("partial_loads"){
         // out right away; what depends on other inputs waits in the sequencer.
         Input input;
         input.hand = *msg;
-        input.hand.force = (id == 1 ? fr_ : fl_).interp(msg->force);
+        const HandleCalibration::Result kg = (id == 1 ? fr_ : fl_).eval(msg->force);
+        const char *side = (id == 1 ? "right" : "left");
+        if (kg.negative && kg.raw_kg < -negative_weight_warn_kg_) {
+            RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000,
+                "%s handle: reading %.3f -> %.3f kg, negative: forced to 0. Re-tare the %s handle",
+                side, msg->force, kg.raw_kg, side);
+        } else if (kg.out_of_range && !kg.negative) {
+            RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000,
+                "%s handle: reading %.3f outside the calibration table [%.2f, %.2f]: linear extrapolation",
+                side, msg->force, (id == 1 ? fr_ : fl_).min_reading(), (id == 1 ? fr_ : fl_).max_reading());
+        }
+        input.hand.force = kg.kg;
         (id == 1 ? right_hand_load_pub_ : left_hand_load_pub_)->publish(input.hand);
 
         int stream = (id == 1 ? RIGHT_HANDLE : LEFT_HANDLE);

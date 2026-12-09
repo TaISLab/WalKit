@@ -11,25 +11,7 @@ from rclpy.qos import QoSProfile
 from ament_index_python.packages import get_package_share_directory
 
 
-def make_handle_fn(readings, kg, side):
-    """Lectura -> kg por tramos lineales de la tabla handle_calib.yaml. Fuera de la tabla extrapola con la recta del último
-    tramo y avisa por consola (no satura al extremo de la tabla)."""
-    import bisect
-    import sys
-    readings = [float(r) for r in readings]
-    kg = [float(k) for k in kg]
-    state = {'n': 0}
-
-    def fn(x):
-        if x < readings[0] or x > readings[-1]:
-            state['n'] += 1
-            if state['n'] <= 20 or state['n'] % 100 == 0:
-                print('[handle %s] lectura %.3f fuera de la tabla [%.3f, %.3f]: extrapolación lineal (aviso %d)' % (
-                    side, x, readings[0], readings[-1], state['n']), file=sys.stderr)
-        i = min(max(bisect.bisect_right(readings, x) - 1, 0), len(readings) - 2)
-        t = (x - readings[i]) / (readings[i + 1] - readings[i])
-        return kg[i] + t * (kg[i + 1] - kg[i])
-    return fn
+from walker_loads.handle_calibration import HandleCalibration
 
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
@@ -46,7 +28,7 @@ class PartialLoads(Node):
         self.declare_parameters(
             namespace='',
             parameters=[
-                 ('handle_calibration_file', os.path.join(get_package_share_directory('walker_loads'), "config", "params.yaml") ),
+                 ('handle_calibration_file', os.path.join(get_package_share_directory('walker_loads'), "config", "handle_calib.yaml") ),
                  ('left_loads_topic_name', '/left_loads'),
                  ('right_loads_topic_name', '/right_hand_loads'),
                  ('left_hand_loads_topic_name', '/left_hand_loads'),
@@ -75,17 +57,10 @@ class PartialLoads(Node):
         self.speed_delta = self.get_parameter('speed_delta').value
         self.handle_calibration_file = self.get_parameter('handle_calibration_file').value
 
-        with open(self.handle_calibration_file, 'r') as stream:
-            try:
-                parsed_yaml=yaml.safe_load(stream)
-                self.weight_points = parsed_yaml['weight_points']        
-                self.left_handle_points = parsed_yaml['left_handle_points']
-                self.right_handle_points = parsed_yaml['right_handle_points']
-            except yaml.YAMLError as exc:
-                print(exc)
-        
-        self.fr = make_handle_fn(self.right_handle_points, self.weight_points, 'right')
-        self.fl = make_handle_fn(self.left_handle_points, self.weight_points, 'left')
+        # piecewise linear; a negative weight is forced to 0 and, if clearly negative, asks for a re-tare
+        calib = HandleCalibration.from_yaml(self.handle_calibration_file, warn=self.get_logger().warn)
+        self.fr = calib.fn('right')
+        self.fl = calib.fn('left')
 
         # stored data
         self.left_handle_msg = None
