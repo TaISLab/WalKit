@@ -14,12 +14,11 @@ Other packages can reuse its launch files and configs. The system is started wit
 | `launch/test/` | Launchers not used by any tmule session (cameras, rviz, SLAM, bag replay and odometry evaluation). Still installed and launchable with `ros2 launch walker_bringup <file>`. |
 | `config/` | Parameter files for the above. The rviz configs are in `walker_rviz/rviz/`. |
 | `maps/`   | Placeholder for the maps generated on the walker (empty in the repository). |
-| `udev/`   | How to create the `/dev/rplidar` and `/dev/witmotion` udev rules. See [udev/README.md](udev/README.md). |
 | `scripts/`, `script/` | `odom_supervisor.py` (the gyro supervisor, see below); `command_core.sh` (starts the `core` window of `walker.yaml`) and `walker_config.bash`, sourced by the tmule sessions. |
 
 ## Setting up a machine
 
-1. Create the udev rules for the lidar and the IMU: [udev/README.md](udev/README.md).
+1. Create the udev rules for the serial sensors (lidar, IMU, handles, wheel encoders): [walker_udev/README.md](../walker_udev/README.md).
 2. Copy `tmule/walker_cfg.bash` to `~/.walker_cfg.bash` and set `ROS2_WORKSPACE`,
    `NETWORK_INTERFACE` and `MAP_YAML` (put your map in `maps/`).
 3. Build the workspace, including `witmotion_ros` (`src/witmotion/witmotion_ros`), which is

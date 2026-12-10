@@ -12,7 +12,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 
 
-install(DIRECTORY launch config maps script tmule udev
+install(DIRECTORY launch config maps script tmule
   DESTINATION share/${PROJECT_NAME}/
 )
 

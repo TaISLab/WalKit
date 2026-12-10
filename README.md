@@ -22,6 +22,7 @@ WalKit is an open hardware project created to monitor the elderly. It is modular
     - walker_simulation: roller simulation in gazebo.
     - walker_slam: (TODO)
     - walker_step_detector: reports step position.
+    - walker_udev: script that generates the udev rules (/dev/rplidar, /dev/witmotion, /dev/left_handle...) for the USB sensors. See [walker_udev/README.md](walker_udev/README.md).
     - walker_web_gui: web interface for tests.
             
 - Other repositories the workspace uses (all in [`walker.repos`](walker.repos), see [Getting the sources](#getting-the-sources))
